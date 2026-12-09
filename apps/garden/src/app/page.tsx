@@ -1,21 +1,21 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getPage, renderBody } from "@/lib/content";
-
-// The home page is content/index.md, as it was on the Nuxt site.
-
-export const metadata: Metadata = { title: { absolute: "fleurdelisa · a digital garden" } };
+import { WindChimes } from "@/components/WindChimes";
 
 export default function Home() {
-  const page = getPage([]);
-  if (!page) notFound();
-
   return (
-    <article>
-      <header className="page-head">
-        <h1>{page.title}</h1>
+    <section className="scene">
+      <WindChimes />
+      <header className="wordmark-pill paper">
+        <span className="wordmark">
+          fleur<span>de</span>lisa
+        </span>
       </header>
-      <div className="prose" dangerouslySetInnerHTML={{ __html: renderBody(page.body) }} />
-    </article>
+      <main className="card paper">
+        <h1>Welcome to my Digital Garden</h1>
+        <p>This is where I tend to ideas and cultivate my creative practice.</p>
+      </main>
+      <p className="caption paper">
+        Hanafurin: glass wind chimes holding hydrangea blossoms, hung along garden walkways in early summer.
+      </p>
+    </section>
   );
 }
