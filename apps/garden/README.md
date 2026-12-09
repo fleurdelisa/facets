@@ -1,8 +1,8 @@
 # Garden
 
-The site at [fleurdelisa.dev](https://fleurdelisa.dev): a digital garden with a blog, a recipe box and experiments.
+The site at [fleurdelisa.dev](https://fleurdelisa.dev). For now it's a single landing page: a full-screen Three.js scene of glass hydrangea wind chimes (hanafurin) lining a pergola walkway, with a short welcome over it.
 
-It's a static Next.js export. Every page is built to HTML at build time from the Markdown in `content/`, so there is no server or database.
+It's a static Next.js export, so there is no server or database.
 
 ## Run it
 
@@ -14,11 +14,10 @@ pnpm --filter garden dev     # http://localhost:3000
 pnpm --filter garden build   # writes the static site to apps/garden/out
 ```
 
-## Add things
+## How the scene works
 
-- **Blog post or experiment:** add a Markdown file to `content/blog/` or `content/experiments/` with a `title` and `date` in its frontmatter. It's listed on its section page automatically.
-- **Experiment with an interactive part:** add a component in `src/components/experiments/` and register it by slug in `src/components/ExperimentScene.tsx`.
-- **Recipe:** use `/admin/add-recipe` to import one from a URL or write it by hand. Download the Markdown file into `content/recipes/`. Recipes use `## Ingredients` (optionally grouped with `###` headings) and `## Instructions`, where each step is written `1. Step 1: Header: first sentence` and followed by bullets.
+- `src/components/WindChimes.tsx` renders four stacked canvases: a painted sky, the WebGL walkway, a light-and-petals overlay, and a breeze overlay.
+- `src/components/windChimesScene.js` draws them. The scene renders once and redraws only on resize or a light/dark change. Every 18 to 34 seconds a breeze crosses from left to right and sways the chimes, unless the visitor prefers reduced motion.
 
 ## Deploy (Cloudflare Pages)
 
@@ -28,5 +27,3 @@ pnpm --filter garden build   # writes the static site to apps/garden/out
 | Build command | `pnpm install --frozen-lockfile && pnpm build` |
 | Build output directory | `out` |
 | Environment variable | `NODE_VERSION=22` |
-
-`functions/api/parse-recipe.ts` runs as a Cloudflare Pages Function. It powers "Import" on the add-recipe page, because a browser can't read other sites' pages directly. Under `next dev` it isn't available, so importing shows an error and you fill the recipe in by hand.
