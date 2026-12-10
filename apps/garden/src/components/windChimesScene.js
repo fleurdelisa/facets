@@ -148,18 +148,32 @@ beamZ.slice(1,ROWS+1).forEach((z,row)=>{[-AISLE_X,AISLE_X].forEach((x0,side)=>{
 });});
 
 /* ---------- painted sky plate behind, light and petals in front ---------- */
-const bx=bg.getContext('2d'),fxc=fx.getContext('2d');let W=0,H=0,DPR=1;
-function cloud(p,x,y,s){rs=Math.floor(x*7+y*13)+3;const puffs=[];for(let i=0;i<9;i++)puffs.push([x+(rnd()-.5)*s*2.2,y-rnd()*s*.7,s*(.35+rnd()*.45)]);
+const bx=bg.getContext('2d'),fxc=fx.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');let W=0,H=0,DPR=1;
+function cloud(p,x,y,s,seed){rs=seed;const puffs=[];for(let i=0;i<9;i++)puffs.push([x+(rnd()-.5)*s*2.2,y-rnd()*s*.7,s*(.35+rnd()*.45)]);
   p.fillStyle=P.cloudShade;puffs.forEach(([a,b,r])=>{p.beginPath();p.arc(a,b+r*.22,r,0,7);p.fill();});
   p.fillStyle=P.cloud;puffs.forEach(([a,b,r])=>{p.beginPath();p.arc(a-r*.08,b,r*.94,0,7);p.fill();});}
+/* the sky is three layers: gradient and stars, clouds (each its own sprite so it can drift), then hills in front */
+const skyC=document.createElement('canvas'),hillC=document.createElement('canvas');let clouds=[];
+function layer(c,w,h){c.width=Math.ceil(w*DPR);c.height=Math.ceil(h*DPR);const p=c.getContext('2d');p.setTransform(DPR,0,0,DPR,0,0);return p;}
 function paintSky(horizon){
-  const p=bx;p.setTransform(DPR,0,0,DPR,0,0);
+  let p=layer(skyC,W,H);
   const g=p.createLinearGradient(0,0,0,horizon);g.addColorStop(0,P.sky[0]);g.addColorStop(.55,P.sky[1]);g.addColorStop(1,P.sky[2]);p.fillStyle=g;p.fillRect(0,0,W,H);
   if(isDark()){rs=5;p.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<70;i++){p.beginPath();p.arc(rnd()*W,rnd()*horizon*.6,rnd()*1.3+.3,0,7);p.fill();}}
   const u=Math.min(W,H);
-  cloud(p,W*.18,horizon-u*.02,u*.16);cloud(p,W*.5,horizon-u*.01,u*.2);cloud(p,W*.86,horizon-u*.03,u*.15);
-  cloud(p,W*.32,horizon*.38,u*.09);cloud(p,W*.72,horizon*.24,u*.11);
+  clouds=[[.18,horizon-u*.02,u*.16],[.5,horizon-u*.01,u*.2],[.86,horizon-u*.03,u*.15],[.32,horizon*.38,u*.09],[.72,horizon*.24,u*.11]].map(([fx,y,s])=>{
+    const x=W*fx,pad=s*2,oy=s*1.6,c=document.createElement('canvas');cloud(layer(c,pad*2,s*2.7),pad,oy,s,Math.floor(x*7+y*13)+3);
+    return {c,x,y,pad,oy,v:s*.05};});   // bigger, nearer clouds drift a little faster: roughly 4 to 8 px a second
+  p=layer(hillC,W,H);
   P.hills.forEach((c,i)=>{p.fillStyle=c;p.beginPath();p.moveTo(0,H);for(let x=0;x<=W;x+=W/24){const y=horizon-u*(.05-i*.016)*(1+Math.sin(x*.012+i*2)*.5)+i*3;p.lineTo(x,y);}p.lineTo(W,H);p.fill();});
+  composeSky();
+}
+const t0=performance.now();
+function composeSky(){
+  const t=reduce.matches?0:(performance.now()-t0)/1000;
+  bx.setTransform(1,0,0,1,0,0);bx.drawImage(skyC,0,0);
+  clouds.forEach(k=>{const span=W+k.pad*2,x=((k.x+k.pad+k.v*t)%span+span)%span-k.pad;
+    bx.drawImage(k.c,Math.round((x-k.pad)*DPR*2)/2,Math.round((k.y-k.oy)*DPR));});
+  bx.drawImage(hillC,0,0);
 }
 function paintFx(sun){
   const p=fxc;p.setTransform(DPR,0,0,DPR,0,0);p.clearRect(0,0,W,H);const u=Math.min(W,H);
@@ -198,7 +212,7 @@ function draw(){
 applyTheme();draw();
 
 /* ---------- a rare breeze: every 18 to 34 s a gust front crosses the screen left to right ---------- */
-const wx=wind.getContext('2d'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const wx=wind.getContext('2d');
 let gust=null,running=false,last=0;
 function startGust(){
   if(reduce.matches||document.hidden){schedule();return;}
@@ -233,6 +247,12 @@ function tick(now){
   else{running=false;chimes.forEach(b=>{const d=b.userData;d.th=d.om=d.tw=d.tv=0;b.parent.rotation.set(0,0,0);b.rotation.y=0;d.strip.rotation.x=d.strip.rotation.z=0;});renderer.render(scene,camera);schedule();}
 }
 later(startGust,5000);
+
+/* ---------- clouds drift slowly and constantly, redrawn about 20 times a second ---------- */
+let cloudRaf=0,cloudLast=0;
+function drift(now){if(disposed)return;cloudRaf=requestAnimationFrame(drift);if(now-cloudLast<50)return;cloudLast=now;composeSky();}
+function startDrift(){cancelAnimationFrame(cloudRaf);if(reduce.matches)composeSky();else cloudRaf=requestAnimationFrame(drift);}
+startDrift();reduce.addEventListener('change',startDrift);
 const ro=new ResizeObserver(()=>requestAnimationFrame(draw));ro.observe(gl);
 const onTheme=()=>{applyTheme();draw();};
 darkQ.addEventListener('change',onTheme);
@@ -241,6 +261,8 @@ const mo=new MutationObserver(onTheme);mo.observe(root,{attributes:true,attribut
 return () => {
   disposed = true;
   cancelAnimationFrame(raf);
+  cancelAnimationFrame(cloudRaf);
+  reduce.removeEventListener("change", startDrift);
   timers.forEach(clearTimeout);
   ro.disconnect();
   mo.disconnect();
