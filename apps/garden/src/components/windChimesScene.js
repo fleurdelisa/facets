@@ -177,7 +177,8 @@ function composeSky(){
 }
 function paintFx(sun){
   const p=fxc;p.setTransform(DPR,0,0,DPR,0,0);p.clearRect(0,0,W,H);const u=Math.min(W,H);
-  let g=p.createRadialGradient(sun.x,sun.y,0,sun.x,sun.y,u*.55);g.addColorStop(0,'rgba(255,252,240,.7)');g.addColorStop(.14,'rgba(255,246,225,.25)');g.addColorStop(1,'rgba(255,246,225,0)');
+  if(!isDark()){   // the sun's glow, rays, lens flare and disc belong to daytime only
+  const g=p.createRadialGradient(sun.x,sun.y,0,sun.x,sun.y,u*.55);g.addColorStop(0,'rgba(255,252,240,.7)');g.addColorStop(.14,'rgba(255,246,225,.25)');g.addColorStop(1,'rgba(255,246,225,0)');
   p.fillStyle=g;p.fillRect(0,0,W,H);
   p.save();p.globalCompositeOperation='screen';rs=21;
   for(let i=0;i<9;i++){const a=Math.PI*.55+rnd()*Math.PI*.7,len=u*(.6+rnd()*.7),wd=.03+rnd()*.05;p.fillStyle=`rgba(255,250,235,${.04+rnd()*.05})`;
@@ -185,7 +186,8 @@ function paintFx(sun){
   const cx=W/2,cy=H/2;[[.35,.05,0],[.62,.11,1],[.9,.035,2],[1.25,.08,3],[1.6,.15,1]].forEach(([t,r,c])=>{const x=sun.x+(cx-sun.x)*t*1.3,y=sun.y+(cy-sun.y)*t*1.3,rr=u*r;
     const gg=p.createRadialGradient(x,y,0,x,y,rr);gg.addColorStop(0,P.flare[c]+'00');gg.addColorStop(.7,P.flare[c]+'55');gg.addColorStop(1,P.flare[c]+'00');p.fillStyle=gg;p.beginPath();p.arc(x,y,rr,0,7);p.fill();});
   p.restore();
-  g=p.createRadialGradient(sun.x,sun.y,0,sun.x,sun.y,u*.06);g.addColorStop(0,'#ffffff');g.addColorStop(1,'rgba(255,255,255,0)');p.fillStyle=g;p.beginPath();p.arc(sun.x,sun.y,u*.06,0,7);p.fill();
+  const g2=p.createRadialGradient(sun.x,sun.y,0,sun.x,sun.y,u*.06);g2.addColorStop(0,'#ffffff');g2.addColorStop(1,'rgba(255,255,255,0)');p.fillStyle=g2;p.beginPath();p.arc(sun.x,sun.y,u*.06,0,7);p.fill();
+  }
   rs=33;const petal=['#f8c3d6','#fbd9e5','#c9d8fb','#dccff8','#ffffff'];
   for(let i=0;i<34;i++){const x=rnd()*W,y=rnd()*H*.85,s=3+rnd()*6,a=rnd()*6.28;p.save();p.translate(x,y);p.rotate(a);p.globalAlpha=.55+rnd()*.4;p.fillStyle=petal[Math.floor(rnd()*5)];
     p.beginPath();p.ellipse(0,0,s,s*.6,0,0,7);p.fill();p.restore();}
